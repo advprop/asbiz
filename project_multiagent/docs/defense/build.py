@@ -46,7 +46,7 @@ def save(i):
     pages.append(f'<section class="slide" style="background:{bg}" id="s{i}"><svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" >'+''.join(parts)+'</svg><aside>'+escape(notes[i-1].strip())+'</aside></section>')
     parts.clear()
 
-text(64,57,'advprop / advpropsys',23,500)
+text(64,57,'Konstantin Korolev / advprop',23,500)
 text(126,337,'Возврат денег',102,500)
 text(126,439,'в интернет-магазине',102,500)
 text(132,555,'Один агент и пара ИИ-агентов обрабатывают',32,400,color=ink)
@@ -201,7 +201,7 @@ for j,(name,row) in enumerate(zip(['Jev 1.16','Microsoft Decision 1.1','GPT-6 Lu
     text(946,y,f'{v:.3f} с'.replace('.',','),25,400,'end',ink)
     m(1215,y-1,'$'+row['reported_cost_usd'].replace('.',','),22,'end')
 marker(65,671,20)
-text(101,678,'advprop / advpropsys разработал симулятор и провёл оба эксперимента.',22,400,color=ink)
+text(101,678,'Konstantin Korolev / advprop разработал симулятор и провёл оба эксперимента.',22,400,color=ink)
 save(8)
 
 assert len(notes) == len(pages) == 8
