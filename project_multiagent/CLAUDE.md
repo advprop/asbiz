@@ -6,10 +6,10 @@
   Receipt, Outcome, RefundState и Decision имеют явные поля. env.wire — граница JSON.
 - HandoffMessage[Decision] валидирует payload и отсутствующее значение;
   не передавайте executor произвольные goal/rationale или customer_text.
-- Сохраняйте курс: RoleSpec, FilteredRegistry, три инструмента READ/WRITE/DANGEROUS,
+- Сохраняйте курс: RoleSpec, FilteredRegistry, пять инструментов READ/WRITE/DANGEROUS,
   approve в коде, 3 инварианта, max_rounds=1 и safe_fallback без обращения к модели.
 - Single и Multi: одинаковые факты, цель, модель, общий реестр, approve и лимиты.
-- Проверка: uv run pyright; uv run pytest tests -q;
+- Проверка: uv run pyright; uv run python -m pytest tests -q;
   uv run ruff check my_project tests/test_refunds.py tests/test_decisions.py.
 - Собственные проверки tests/test_refunds.py покрывают успешные случаи на FakeLLM,
   tool/scope denial, опасный вызов, типы и сумму, повторный платёж, плохой handoff,
@@ -22,6 +22,12 @@
 - Ключи хранятся только в игнорируемом локальном .env. Не выводите значения,
   содержимое файла, headers или произвольные серверные сообщения ошибок.
 - Сохраняйте все результаты, не перезаписывайте runs/. Стоимость unknown не равна 0.
-- Итоговая проверка без модели: uv run python tools/verify_project.py --runs runs/final
+- Итоговая проверка без модели: uv run python tools/verify_project.py --runs runs/rag-v2/final
   --freeze-ref COMMIT --json. Нужны все пять слоёв ok; также вручную проверяйте
   provenance и metadata.complete, поскольку проверяющий скрипт не отличает FakeLLM.
+
+- v2: корпус data/return_policy.json замораживается вместе с кодом; не добавляйте
+  сроки в промпты. Скрытый oracle не должен попадать в запросы живой модели.
+- Проверяйте semantic_audit отдельно от инвариантов. 2PL действует только внутри
+  процесса; не обещайте восстановление после падения или доставку банковского платежа.
+- Основные 5 сценариев и расширенные 20 публикуются отдельно; v1 сохраняется.

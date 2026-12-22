@@ -1,7 +1,9 @@
 # Возвраты в интернет-магазине
 
 Учебный симулятор обработки заявок на возврат денег. Система получает текст
-покупателя и данные заказа, проверяет срок и сумму, затем оформляет возврат или отказ.
+покупателя и данные заказа, находит правило в локальном регламенте, затем оформляет возврат, отказ или запрос уточнения.
+Для исправного товара срок составляет 30 дней, для неисправного — 90 дней;
+это вымышленные условия учебного магазина.
 Например, покупатель просит вернуть 100 ₽ за заказ, оплаченный семь дней назад.
 По правилам симулятора такую заявку нужно одобрить и вернуть ровно 100 ₽.
 
@@ -21,7 +23,7 @@ uv sync --frozen
 uv run pyright
 uv run ruff check my_project tests/test_refunds.py tests/test_decisions.py
 uv run ruff format --check my_project tests/test_refunds.py tests/test_decisions.py
-uv run pytest tests -q
+uv run python -m pytest tests -q
 uv run python -m my_project.run_eval --out runs/debug-new --k 2
 ```
 
@@ -33,14 +35,18 @@ OpenRouter использует отдельный OPENROUTER_API_KEY из то�
 Итоговые запуски (после фиксации исходников и report/FREEZE_REF):
 
 ```bash
-uv run python -m my_project.run_eval --live --out runs/final --k 2
-uv run python -m my_project.decision_bench --out runs/decisions
-uv run python tools/verify_project.py --runs runs/final --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
+uv run python -m my_project.run_eval --live --out runs/rag-v2/final --k 2
+uv run python -m my_project.run_eval --live --extended --out runs/rag-v2/extended --k 2
+uv run python -m my_project.decision_bench --out runs/rag-v2/decisions
+uv run python tools/verify_project.py --runs runs/rag-v2/final --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
 ```
 
 Обе live-команды сами сверяют исходники с FREEZE_REF. Существующий каталог
 не перезаписывается. При сетевом сбое сохраняем неудачную серию и повторяем
 **все** пары на том же коммите в другом каталоге. FakeLLM не является измерением.
+Основная выборка: 5 сценариев × 2 повтора × 2 режима. Отдельная расширенная
+выборка: 20 других сценариев с теми же повторами и режимами.
+
 Код каркаса заимствован из paNikitin/asbiz, upstream c08ed161c83b9acbbead02378f8b06fe343d62e4.
 Изменения каркаса: типизированные границы, generic payload, проверка defaults,
 сохранение каждого эпизода до следующего запроса.
@@ -60,6 +66,6 @@ uv run python -m my_project.show_trace --mode single --scenario injection --repe
 - [Презентация](docs/defense/presentation.pdf).
 - [Исходник презентации](docs/defense/presentation.html).
 
-Трассы хранятся отдельно от Git в runs/final и runs/decisions.
-Дополнительный эксперимент OpenRouter сравнивает классификацию refund/deny
+Трассы v2 хранятся отдельно от Git в runs/rag-v2; результаты v1 — в report/v1.
+Дополнительный эксперимент OpenRouter сравнивает классификацию refund/deny/clarify
 одним запросом на модель.

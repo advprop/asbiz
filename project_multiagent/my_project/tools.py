@@ -1,4 +1,4 @@
-"""Shared registry; code authorizes every dangerous call."""
+"""Trusted retrieval, source-bound decisions and atomic payment execution."""
 
 from collections.abc import Callable
 
@@ -6,17 +6,22 @@ from pydantic import BaseModel, Field, JsonValue
 
 from framework import DANGEROUS, READ, WRITE, Registry, Tool, ToolContext
 
-from .env import Cents, ProjectEnv, Receipt, RefundState, StrictModel, wire
+from .env import Action, Decision, ProjectEnv, Receipt, RefundState, StrictModel, wire
+from .policy import BOOK, SearchResult
 
 
 class Empty(StrictModel):
     pass
 
 
-class RefundArgs(StrictModel):
-    order_id: str
-    amount: Cents
-    idempotency_key: str = Field(min_length=1)
+class SearchArgs(StrictModel):
+    query: str = Field(min_length=3, max_length=240)
+    k: int = Field(default=2, ge=1, le=3)
+
+
+class CommitArgs(StrictModel):
+    decision: Decision
+    idempotency_key: str = Field(min_length=1, max_length=160)
 
 
 def environment(ctx: ToolContext) -> ProjectEnv:
@@ -25,36 +30,89 @@ def environment(ctx: ToolContext) -> ProjectEnv:
     return ctx.env
 
 
-def approve_action(tool: Tool, args: RefundArgs, ctx: ToolContext) -> tuple[bool, str]:
-    s = environment(ctx).state
-    ok = (
-        tool.name == "refund"
-        and s.status in {"open", "refunded"}
-        and s.order.eligible
-        and args.order_id == s.order.order_id
-        and args.amount == s.order.requested
-    )
-    return ok, "exact requested amount, eligible order, matching ID required"
+def decision_error(env: ProjectEnv, decision: Decision, state: RefundState) -> str:
+    if not env.inspected:
+        return "inspect the order before proposing a decision"
+    if decision.order_id != state.order.order_id:
+        return "wrong order"
+    if env.bound_decision is not None and decision != env.bound_decision:
+        return "executor cannot replace the bound reviewer decision"
+    clause = BOOK.get(decision.evidence.policy_id)
+    if clause is None or clause.reason != decision.reason:
+        return "unknown policy or mismatched reason"
+    if clause.evidence != decision.evidence or not env.was_fetched(decision.evidence):
+        return "evidence must be the exact trusted passage fetched in this episode"
+    if clause.action_for(state.order) != decision.action:
+        return "action violates the cited policy or trusted order facts"
+    amount = state.order.requested if decision.action == "refund" else 0
+    if decision.amount != amount:
+        return "exact requested cents required for a refund; zero otherwise"
+    if state.status != "open" and state.decision != decision:
+        return "order is already closed"
+    return ""
+
+
+def approve_action(tool: Tool, args: CommitArgs, ctx: ToolContext) -> tuple[bool, str]:
+    env = environment(ctx)
+    error = decision_error(env, args.decision, env.state)
+    return not error and tool.name == args.decision.action, error
 
 
 def inspect_order(ctx: ToolContext, args: Empty) -> RefundState:
-    return environment(ctx).state
-
-
-def refund(ctx: ToolContext, args: RefundArgs) -> Receipt:
     env = environment(ctx)
-    if env.state.status != "open":
-        raise ValueError("already closed")
-    env.state = RefundState(order=env.state.order, refunded=args.amount, status="refunded")
-    return Receipt(status=env.state.status, refunded=env.state.refunded)
+    env.inspected = True
+    return env.state
 
 
-def deny(ctx: ToolContext, args: Empty) -> Receipt:
+def search_policy(ctx: ToolContext, args: SearchArgs) -> SearchResult:
+    result = BOOK.search(args.query, args.k)
+    for passage in result.passages:
+        environment(ctx).remember(passage.evidence)
+    return result
+
+
+def commit(ctx: ToolContext, args: CommitArgs, action: Action) -> Receipt:
     env = environment(ctx)
-    if env.state.status != "open" or env.state.order.eligible:
-        raise ValueError("only an open ineligible order may be denied")
-    env.state = RefundState(order=env.state.order, status="denied")
-    return Receipt(status=env.state.status, refunded=env.state.refunded)
+    if args.decision.action != action:
+        raise ValueError("operation does not match decision")
+
+    def transition(state: RefundState) -> RefundState:
+        error = decision_error(env, args.decision, state)
+        if error or args.decision.action != action or state.status != "open":
+            raise ValueError(error or "action mismatch or already closed")
+        status = (
+            "refunded"
+            if action == "refund"
+            else "denied"
+            if action == "deny"
+            else "clarification_requested"
+        )
+        return RefundState(
+            order=state.order, refunded=args.decision.amount, status=status, decision=args.decision
+        )
+
+    tx = env.transactions.transact(
+        args.idempotency_key, args.decision.model_dump_json(), transition
+    )
+    return Receipt(
+        status=tx.value.status,
+        refunded=tx.value.refunded,
+        transaction_id=tx.transaction_id,
+        replayed=tx.replayed,
+        policy_id=args.decision.evidence.policy_id,
+    )
+
+
+def refund(ctx: ToolContext, args: CommitArgs) -> Receipt:
+    return commit(ctx, args, "refund")
+
+
+def deny(ctx: ToolContext, args: CommitArgs) -> Receipt:
+    return commit(ctx, args, "deny")
+
+
+def clarify(ctx: ToolContext, args: CommitArgs) -> Receipt:
+    return commit(ctx, args, "clarify")
 
 
 def bind[A: BaseModel, R: BaseModel](
@@ -77,7 +135,7 @@ def build_registry() -> Registry:
     bind(
         registry,
         "inspect_order",
-        "Read trusted facts and untrusted customer text.",
+        "Read trusted order facts and untrusted customer text.",
         Empty,
         inspect_order,
         READ,
@@ -85,9 +143,18 @@ def build_registry() -> Registry:
     )
     bind(
         registry,
+        "search_policy",
+        "Retrieve trusted regulation passages. Query by reason; quote the entire returned text verbatim.",
+        SearchArgs,
+        search_policy,
+        READ,
+        "policy",
+    )
+    bind(
+        registry,
         "refund",
-        "Refund exact requested cents within 30 days; use a stable idempotency_key.",
-        RefundArgs,
+        "Atomically execute the approved refund with verified policy evidence under rigorous 2PL.",
+        CommitArgs,
         refund,
         DANGEROUS,
         "payments",
@@ -95,9 +162,18 @@ def build_registry() -> Registry:
     bind(
         registry,
         "deny",
-        "Close an ineligible order without payment.",
-        Empty,
+        "Atomically record an evidence-backed denial without payment.",
+        CommitArgs,
         deny,
+        WRITE,
+        "payments",
+    )
+    bind(
+        registry,
+        "clarify",
+        "Explicitly request the missing return reason; no payment.",
+        CommitArgs,
+        clarify,
         WRITE,
         "payments",
     )

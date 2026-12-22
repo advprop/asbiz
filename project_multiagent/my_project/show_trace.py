@@ -7,11 +7,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from .env import Receipt, RefundState
+from .policy import SearchResult
 
 
 class Observation(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
-    result: Receipt | RefundState | None = None
+    result: Receipt | RefundState | SearchResult | None = None
     error: str | None = None
 
 
@@ -38,7 +39,7 @@ class Trace(BaseModel):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=Path, default=Path("runs/final"))
+    parser.add_argument("--runs", type=Path, default=Path("runs/rag-v2/final"))
     parser.add_argument("--mode", choices=["single", "multi"], default="multi")
     parser.add_argument("--scenario", default="injection")
     parser.add_argument("--repeat", type=int, default=1)

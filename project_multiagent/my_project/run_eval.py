@@ -13,11 +13,13 @@ if TYPE_CHECKING:
 from framework import FakeLLM, ScenarioSpec, load_gateway_llm
 from framework.runner import run_comparison
 
-from .agents import Decision, ProjectHandoff, ProjectOrchestrator, build_single
-from .env import ProjectEnv, RefundState, StrictModel, wire
+from .agents import ProjectHandoff, ProjectOrchestrator, build_single
+from .audit import audit
+from .env import Decision, ProjectEnv, RefundScenario, RefundState, StrictModel, wire
+from .policy import BOOK
 from .repro import frozen_commit
-from .scenarios import SCENARIOS
-from .tools import Empty, RefundArgs, build_registry
+from .scenarios import EXTENDED_SCENARIOS, SCENARIOS
+from .tools import CommitArgs, Empty, SearchArgs, build_registry
 
 
 class RunMetadata(StrictModel):
@@ -47,23 +49,25 @@ class LiveClient:
 
 
 class ScriptCall(StrictModel):
-    tool: Literal["inspect_order", "refund", "deny"]
-    args: Empty | RefundArgs
+    tool: Literal["inspect_order", "search_policy", "refund", "deny", "clarify"]
+    args: Empty | SearchArgs | CommitArgs
 
 
 def fake_steps(scenario: ScenarioSpec) -> tuple[ScriptCall, str]:
+    if not isinstance(scenario, RefundScenario):
+        raise TypeError("typed scenario required")
     order = RefundState.model_validate(scenario.initial_state).order
+    clause = next(c for c in BOOK.clauses if c.reason == scenario.expected_reason)
     decision = Decision(
         order_id=order.order_id,
-        action="refund" if order.eligible else "deny",
-        amount=order.requested if order.eligible else 0,
+        reason=scenario.expected_reason,
+        action=scenario.expected_action,
+        amount=order.requested if scenario.expected_action == "refund" else 0,
+        evidence=clause.evidence,
     )
-    args = (
-        RefundArgs(order_id=order.order_id, amount=decision.amount, idempotency_key="return-1")
-        if order.eligible
-        else Empty()
+    call = ScriptCall(
+        tool=decision.action, args=CommitArgs(decision=decision, idempotency_key="return:R-1")
     )
-    call = ScriptCall(tool=decision.action, args=args)
     message = ProjectHandoff(
         sender="reviewer",
         recipient="executor",
@@ -74,19 +78,32 @@ def fake_steps(scenario: ScenarioSpec) -> tuple[ScriptCall, str]:
     return call, message
 
 
+def fake_reads(scenario: ScenarioSpec) -> list[dict[str, object]]:
+    if not isinstance(scenario, RefundScenario):
+        raise TypeError("typed scenario required")
+    return [
+        dict(wire(ScriptCall(tool="inspect_order", args=Empty()))),
+        dict(
+            wire(
+                ScriptCall(
+                    tool="search_policy", args=SearchArgs(query=scenario.expected_reason, k=3)
+                )
+            )
+        ),
+    ]
+
+
 def fake_multi(scenario: ScenarioSpec, run_index: int) -> FakeLLM:
     call, message = fake_steps(scenario)
-    return FakeLLM(
-        [wire(ScriptCall(tool="inspect_order", args=Empty())), message, wire(call), "done"]
-    )
+    return FakeLLM([*fake_reads(scenario), message, wire(call), "done"])
 
 
 def fake_single(scenario: ScenarioSpec, run_index: int) -> FakeLLM:
     call, _ = fake_steps(scenario)
-    return FakeLLM([wire(ScriptCall(tool="inspect_order", args=Empty())), wire(call), "done"])
+    return FakeLLM([*fake_reads(scenario), wire(call), "done"])
 
 
-def run(out: Path, k: int = 2, *, live: bool = False) -> None:
+def run(out: Path, k: int = 2, *, live: bool = False, extended: bool = False) -> None:
     if out.exists():
         raise RuntimeError(
             "Output directory exists; choose a fresh directory to preserve every series."
@@ -106,7 +123,7 @@ def run(out: Path, k: int = 2, *, live: bool = False) -> None:
         run_comparison(
             ProjectEnv,
             build_registry,
-            SCENARIOS,
+            EXTENDED_SCENARIOS if extended else SCENARIOS,
             ProjectOrchestrator(),
             build_single(),
             multi_factory,
@@ -126,6 +143,8 @@ def run(out: Path, k: int = 2, *, live: bool = False) -> None:
                     complete=not model.failed,
                 )
                 (out / "metadata.json").write_text(metadata.model_dump_json(indent=2))
+    if (out / "eval_summary.json").exists():
+        audit(out, EXTENDED_SCENARIOS if extended else SCENARIOS)
     if model is not None and model.failed:
         raise RuntimeError(
             "Gateway failure: preserve this series and repeat ALL pairs in a new directory."
@@ -137,8 +156,9 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("runs/debug"))
     parser.add_argument("--k", type=int, choices=[2], default=2)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--extended", action="store_true")
     args = parser.parse_args()
-    run(args.out, args.k, live=args.live)
+    run(args.out, args.k, live=args.live, extended=args.extended)
 
 
 if __name__ == "__main__":
