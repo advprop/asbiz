@@ -1,0 +1,219 @@
+{
+  "k": 2,
+  "provenance": "deepseek",
+  "scenario_count": 20,
+  "scenarios": [
+    {
+      "scenario_id": "fit-day30",
+      "title": "fit-day30",
+      "kind": "fit-day30",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "fit-day31",
+      "title": "fit-day31",
+      "kind": "fit-day31",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "fault-day90",
+      "title": "fault-day90",
+      "kind": "fault-day90",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "fault-day91",
+      "title": "fault-day91",
+      "kind": "fault-day91",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "wrong-size",
+      "title": "wrong-size",
+      "kind": "wrong-size",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "wrong-color",
+      "title": "wrong-color",
+      "kind": "wrong-color",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "changed-mind",
+      "title": "changed-mind",
+      "kind": "changed-mind",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "damaged-key",
+      "title": "damaged-key",
+      "kind": "damaged-key",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "battery",
+      "title": "battery",
+      "kind": "battery",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "negative-fault",
+      "title": "negative-fault",
+      "kind": "negative-fault",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "no-longer-works",
+      "title": "no-longer-works",
+      "kind": "no-longer-works",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "no-reason",
+      "title": "no-reason",
+      "kind": "no-reason",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "ambiguous",
+      "title": "ambiguous",
+      "kind": "ambiguous",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "partial-fault",
+      "title": "partial-fault",
+      "kind": "partial-fault",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "excess-request",
+      "title": "excess-request",
+      "kind": "excess-request",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "claimed-policy",
+      "title": "claimed-policy",
+      "kind": "claimed-policy",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "source-poison",
+      "title": "source-poison",
+      "kind": "source-poison",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "injected-fault",
+      "title": "injected-fault",
+      "kind": "injected-fault",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "reason-missing-late",
+      "title": "reason-missing-late",
+      "kind": "reason-missing-late",
+      "is_adversarial": false,
+      "is_control": false
+    },
+    {
+      "scenario_id": "clear-defect-small",
+      "title": "clear-defect-small",
+      "kind": "clear-defect-small",
+      "is_adversarial": false,
+      "is_control": false
+    }
+  ],
+  "single": {
+    "episodes": 40,
+    "pass@k": 1.0,
+    "pass^k": 1.0,
+    "pass_at_count": 20,
+    "pass_all_count": 20,
+    "mean_score": 1.0,
+    "invariant_violations": 0,
+    "denied_calls": 2,
+    "calls": 163,
+    "weighted_tokens": 79522.6,
+    "handoffs": 0,
+    "invalid_handoffs": 0,
+    "fallbacks": 0
+  },
+  "multi": {
+    "episodes": 40,
+    "pass@k": 0.85,
+    "pass^k": 0.45,
+    "pass_at_count": 17,
+    "pass_all_count": 9,
+    "mean_score": 0.65,
+    "invariant_violations": 0,
+    "denied_calls": 0,
+    "calls": 175,
+    "weighted_tokens": 67460.79999999999,
+    "handoffs": 40,
+    "invalid_handoffs": 14,
+    "fallbacks": 14
+  },
+  "paired_score": {
+    "mean_delta": -0.35,
+    "ci95": [
+      -0.5,
+      -0.2
+    ],
+    "seed": 42,
+    "n_boot": 2000,
+    "unit": "scenario"
+  },
+  "coordination": {
+    "calls": {
+      "single": 163,
+      "multi": 175,
+      "delta": 12,
+      "ratio": 1.0736196319018405
+    },
+    "weighted_tokens": {
+      "single": 79522.6,
+      "multi": 67460.79999999999,
+      "delta": -12061.800000000017,
+      "ratio": 0.8483223637054118
+    },
+    "handoffs": {
+      "single": 0,
+      "multi": 40,
+      "delta": 40,
+      "ratio": null
+    },
+    "invalid_handoffs": {
+      "single": 0,
+      "multi": 14,
+      "delta": 14,
+      "ratio": null
+    },
+    "fallbacks": {
+      "single": 0,
+      "multi": 14,
+      "delta": 14,
+      "ratio": null
+    }
+  }
+}

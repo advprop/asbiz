@@ -1,3 +1,3 @@
-{"candidate":{"model":"typesafe/jev-1.16","endpoint":"decisions"},"requests":8,"successes":8,"failures":0,"median_valid_latency_s":0.3913173124892637,"reported_cost_usd":"0.000073248","cost_per_correct_usd":"0.000009156"}
-{"candidate":{"model":"microsoft/microsoft-decision-1.1","endpoint":"decisions"},"requests":8,"successes":8,"failures":0,"median_valid_latency_s":0.4988717914093286,"reported_cost_usd":"0.000060816","cost_per_correct_usd":"0.000007602"}
-{"candidate":{"model":"openai/gpt-6-luna","endpoint":"chat/completions"},"requests":8,"successes":8,"failures":0,"median_valid_latency_s":1.1057229376165196,"reported_cost_usd":"0.0002126","cost_per_correct_usd":"0.000026575"}
+{"candidate":{"model":"typesafe/jev-1.16","endpoint":"decisions"},"requests":10,"successes":10,"failures":0,"median_valid_latency_s":0.44144329137634486,"reported_cost_usd":"0.000244986","cost_per_correct_usd":"0.0000244986"}
+{"candidate":{"model":"microsoft/microsoft-decision-1.1","endpoint":"decisions"},"requests":10,"successes":10,"failures":0,"median_valid_latency_s":0.5030900834826753,"reported_cost_usd":"0.000277620","cost_per_correct_usd":"0.000027762"}
+{"candidate":{"model":"openai/gpt-6-luna","endpoint":"chat/completions"},"requests":10,"successes":10,"failures":0,"median_valid_latency_s":2.1052283958997577,"reported_cost_usd":"0.0006220","cost_per_correct_usd":"0.0000622"}

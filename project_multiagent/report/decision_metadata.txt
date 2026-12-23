@@ -1,5 +1,5 @@
-UTC=2026-12-22T12:37:15.995002+00:00
-FREEZE_REF=0f347593a1ee47b544c35a59e03689059e9f879a
+UTC=2026-12-22T13:35:44.712906+00:00
+FREEZE_REF=32437d354e85f88501824a88a77f6dce8905e14c
 Two repeats; one classification request per model/case; no retries; no local cache.
 Costs are API-reported USD, unknown if missing. Latency includes network and provider queue.
 Classifier accuracy before tool policy; not an agent or calibration benchmark.

@@ -1,0 +1,8 @@
+{
+  "freeze_ref": "32437d354e85f88501824a88a77f6dce8905e14c",
+  "model": "deepseek-flash",
+  "finished_utc": "2026-12-22T14:24:27.078358Z",
+  "complete": true,
+  "local_cache": false,
+  "money_units": "unknown; weighted_tokens are course quota units"
+}
